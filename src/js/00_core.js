@@ -98,7 +98,7 @@ const isReal = s => !!(s.remote || s.mine);   // published through the site, as 
 function toast(t, ms){ document.querySelectorAll('.toast').forEach(x=>x.remove()); const el=document.createElement('div'); el.className='toast'; el.textContent=t; el.onclick=()=>el.remove(); document.body.appendChild(el); setTimeout(()=>el.remove(), ms||2200); }
 function copy(t, msg='Copied'){ navigator.clipboard?.writeText(t).then(()=>toast(msg),()=>toast(msg)); }
 function avatar(h, size=28){
-  const c = creator(h); if(!c) return `<span class="ava" style="width:${size}px;height:${size}px;background:#ddd"></span>`;
+  const c = creator(h); if(!c) return `<span class="ava" style="width:${size}px;height:${size}px;background:var(--border)"></span>`;
   if (c.beevis) return `<span class="ava" style="width:${size}px;height:${size}px"><img src="data:image/svg+xml;base64,__BEEVIS__" alt=""></span>`;
   if (c.photo_url) return `<span class="ava" style="width:${size}px;height:${size}px;border:1px solid var(--border);background:#fff"><img src="${esc(c.photo_url)}" alt=""></span>`;
   if (c.photo_b64) return `<span class="ava" style="width:${size}px;height:${size}px;border:1px solid var(--border);background:#fff"><img src="data:image/jpeg;base64,${c.photo_b64}" alt=""></span>`;
@@ -107,7 +107,7 @@ function avatar(h, size=28){
 }
 const VB = `<img class="vb" src="data:image/svg+xml;base64,__BADGE__" alt="verified">`;
 function badge(c){ if(!c) return ''; return ['verified','official','ambassador'].includes(c.badge) ? VB : ''; }   // text tags (Blossom / Ambassador / PRO) dropped — Max, Nov 8
-function stars(r){ const full=Math.round(r); return '<span class="star">'+'★'.repeat(full)+'</span><span style="color:#ddd">'+'★'.repeat(5-full)+'</span>'; }
+function stars(r){ const full=Math.round(r); return '<span class="star">'+'★'.repeat(full)+'</span><span style="color:var(--border)">'+'★'.repeat(5-full)+'</span>'; }
 function priceLabel(p){ if(p.free) return {t:'Free',cls:'free'}; if(p.monthly) return {t:money(p.monthly)+'/mo',cls:''}; if(p.yearly) return {t:money(p.yearly)+'/yr',cls:''}; if(p.once) return {t:money(p.once)+' once',cls:''}; return {t:'Free',cls:'free'}; }
 function sIcon(s){ return s.icon?`<img src="${s.icon}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`:s.emoji; }
 // MCP icon: a partner logo when one is set, else the emoji. `tile` = the big square on cards/detail; otherwise inline.
