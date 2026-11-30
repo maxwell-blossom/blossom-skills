@@ -26,5 +26,5 @@ function mySkills(){
 function bindMySkills(){
   document.querySelectorAll('[data-go]').forEach(el=>el.addEventListener('click',e=>{ if(e.target.closest('a,button')) return; go(el.dataset.go); }));
   document.querySelectorAll('[data-dl]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const s=skill(b.dataset.dl); if(s) downloadSkill(s); });
-  document.querySelectorAll('[data-portal]').forEach(b=>b.onclick=async e=>{ e.stopPropagation(); b.disabled=true; b.textContent='Opening Stripe…'; try{ const j=await post('portal',{identity:await idToken()}); location.href=j.url; }catch(err){ b.disabled=false; b.textContent='Manage · cancel'; toast(err.message, 5000); } });
+  document.querySelectorAll('[data-portal]').forEach(b=>b.onclick=async e=>{ e.stopPropagation(); b.disabled=true; b.textContent='Opening Stripe…'; try{ const j=await post('portal',{identity:await idToken()}); window.top.location.href=j.url; }catch(err){ b.disabled=false; b.textContent='Manage · cancel'; toast(err.message, 5000); } });
 }

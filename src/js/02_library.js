@@ -49,7 +49,7 @@ function library(){
     body = '';   // the How-it-works section is static HTML below #app (see build.py LEARN) so crawlers get it without JS
   } else {
     body = `<p class="small" style="margin:0 0 16px">An MCP is what gives a skill its data. Connect one once and every skill that needs it just works.</p><div class="grid">${listedMcps().map(mcpCard).join('')}</div>
-      <div class="card" style="margin-top:18px;padding:18px 22px;display:flex;gap:16px;align-items:center;background:linear-gradient(100deg,#fff,#F1F5F7)"><div style="font-size:30px">🧩</div><div><b style="color:var(--ink)">MCPs are listed by Blossom and its partners.</b><div class="small">Built an MCP investors would use? Tell us what it does and who it’s for and we'll consider adding it to the library!</div></div><a class="pill out sm" style="margin-left:auto" href="mailto:partnerships@blossomsocial.com?subject=MCP%20listing%20on%20Blossom%20Skills">Get in touch</a></div>`;
+      <div class="card" style="margin-top:18px;padding:18px 22px;display:flex;gap:16px;align-items:center;background:linear-gradient(100deg,var(--card),var(--bg))"><div style="font-size:30px">🧩</div><div><b style="color:var(--ink)">MCPs are listed by Blossom and its partners.</b><div class="small">Built an MCP investors would use? Tell us what it does and who it’s for and we'll consider adding it to the library!</div></div><a class="pill out sm" style="margin-left:auto" href="mailto:partnerships@blossomsocial.com?subject=MCP%20listing%20on%20Blossom%20Skills">Get in touch</a></div>`;
   }
   return `<div class="wrap">${hero}${tabs}${body}</div>`;
 }
