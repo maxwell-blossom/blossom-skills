@@ -11,7 +11,6 @@ OUT = os.path.dirname(os.path.abspath(__file__))
 # this site keeps the same paths so links and redirects resolve the same on either host.
 from config import APP, BASE, GTM_ID, SITE
 
-logo_b64 = base64.b64encode(open(os.path.join(OUT, 'assets/_blossom_logo.png'), 'rb').read()).decode()
 wall_b64 = base64.b64encode(open(os.path.join(OUT, 'assets/wall_tile.jpg'), 'rb').read()).decode()
 BROKERS = [(n, base64.b64encode(open(os.path.join(OUT, 'assets/brokers', n + '.png'), 'rb').read()).decode()) for n in ('wealthsimple', 'questrade', 'robinhood', 'public', 'ibkr', 'td')]
 BROKERS_JS = json.dumps(BROKERS)
@@ -22,29 +21,6 @@ badge_svg = open(os.path.join(OUT, 'assets/badge_verified_teal.svg')).read()
 badge_b64 = base64.b64encode(badge_svg.encode()).decode()
 for c in CREATORS.values():
     if c.get('photo'): c['photo_b64'] = base64.b64encode(open(os.path.join(OUT, 'assets/profiles', c['photo']), 'rb').read()).decode()
-NAV = {k: open(os.path.join(OUT, 'assets/nav', k + '.svg')).read().strip() for k in ('home','markets','learn','portfolio','insights','save','topics','buzz','settings')}
-beevis_webp = base64.b64encode(open(os.path.join(OUT, 'assets/nav/beevis-sidebar-icon.webp'), 'rb').read()).decode()
-NAV['beevis'] = f'<img src="data:image/webp;base64,{beevis_webp}" alt="" style="width:18px;height:18px">'
-NAV['skills'] = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none"><path fill-rule="evenodd" d="M8 .9a.7.7 0 0 1 .7.7v1.1h2.3A2.5 2.5 0 0 1 13.5 5.2v6.1a2.5 2.5 0 0 1-2.5 2.5H5a2.5 2.5 0 0 1-2.5-2.5V5.2A2.5 2.5 0 0 1 5 2.7h2.3V1.6A.7.7 0 0 1 8 .9m-3 3.2a1.1 1.1 0 0 0-1.1 1.1v6.1a1.1 1.1 0 0 0 1.1 1.1h6a1.1 1.1 0 0 0 1.1-1.1V5.2A1.1 1.1 0 0 0 11 4.1zm1.2 2.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2m3.6 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2M5.6 9.6h4.8a.6.6 0 0 1 0 1.2H5.6a.6.6 0 0 1 0-1.2M.5 6.4a.7.7 0 0 1 .7.7v2.3a.7.7 0 0 1-1.4 0V7.1a.7.7 0 0 1 .7-.7m15 0a.7.7 0 0 1 .7.7v2.3a.7.7 0 0 1-1.4 0V7.1a.7.7 0 0 1 .7-.7" fill="currentColor"/></svg>'
-TOPICS = [('ETFs','etfs','ETFs__TOPIC-1670944602937-vWRwRGXH_kPwalIyp44Z8cCx0'),('Passive Income','passive_income','Passive-Income__TOPIC-1674487154071-KYGXxYR7_kPwalIyp44Z8cCx0'),('Beginner Investors','beginnerinvestors','Beginner-Investors__TOPIC-1670944602937-nfDouV3U_kPwalIyp44Z8cCx0'),('Dividends','dividends','Dividends__TOPIC-1670944602936-RCWbYjlb_kPwalIyp44Z8cCx0'),('Market News','marketnews','Market-News__TOPIC-1670944602936-YItlEti6_kPwalIyp44Z8cCx0')]
-TOPIC_B64 = {k: base64.b64encode(open(os.path.join(OUT, 'assets/topics', k + '.png'), 'rb').read()).decode() for _, k, _ in TOPICS}
-NAV['b100'] = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><rect x="1.5" y="8" width="3.2" height="7" rx="1.2"/><rect x="6.4" y="1" width="3.2" height="14" rx="1.2"/><rect x="11.3" y="5" width="3.2" height="10" rx="1.2"/></svg>'   # Blossom-100 (the app's bar-chart item) — Max, Nov 30
-NAV['about'] = open(os.path.join(OUT, 'assets/nav/about.svg')).read().strip()
-NAV['resources'] = open(os.path.join(OUT, 'assets/nav/resources.svg')).read().strip()
-def app_link(path, icon, label, extra=''):
-    return f'<a href="{APP}{path}" target="_blank" rel="noopener"{extra}>{NAV[icon]}{label}</a>'
-SIDEBAR = ('<aside class="sidebar">'
-  + app_link('/about', 'about', 'About Blossom') + '<hr>'
-  + app_link('/', 'home', 'Home') + app_link('/markets', 'markets', 'Markets') + app_link('/learn', 'learn', 'Learn') + app_link('/portfolio', 'portfolio', 'Portfolio') + app_link('/insights', 'insights', 'Insights') + '<hr>'
-  + app_link('/beevis', 'beevis', 'Chat with Beevis')
-  + f'<a href="https://www.blossomsocial.com/investor-pulse/" target="_blank" rel="noopener">{NAV["b100"]}Blossom-100</a>'
-  + f'<a href="{BASE}" class="on">{NAV["skills"]}Skills &amp; MCPs<span class="new">New</span></a><hr>'
-  + app_link('/bookmark', 'save', 'Saved posts') + '<hr>'
-  + f'<div class="sec"><span style="display:flex;align-items:center;gap:12px">{NAV["topics"]}Topics</span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>'
-  + ''.join(f'<a class="topic" href="{APP}/topics/{t}" target="_blank" rel="noopener"><img src="data:image/png;base64,{TOPIC_B64[k]}" alt="">{n}</a>' for n,k,t in TOPICS)
-  + f'<a class="sub" href="{APP}/topics" target="_blank" rel="noopener">See All Topics</a><hr><a href="https://news.blossomsocial.com/" target="_blank" rel="noopener">{NAV["buzz"]}The Weekly Buzz</a><hr>'
-  f'<div class="sec"><span style="display:flex;align-items:center;gap:12px">{NAV["resources"]}Resources</span></div><div class="sub">Get Help</div>'
-  + app_link('/settings', 'settings', 'Settings', ' class="bottom" style="color:var(--muted)"') + '</aside>')
 for m in MCPS:
     if m['id'] == 'fiscal-ai': m['price'] = '$65/mo · billed by Fiscal.ai'; m['signup'] = 'https://fiscal.ai/get-started/mcp/individual/consent/?via=blossommcp'   # Fiscal partner link (Rewardful), Max Nov 24
     if m.get('creator') == 'blossom' and not m.get('logo'): m['logo'] = 'logo_blossom_flower_256.jpg'   # Blossom MCPs get the flower, like the partner logos
@@ -135,7 +111,8 @@ open(os.path.join(OUT, 'llms.txt'), 'w', encoding='utf-8').write('\n'.join(llms)
 
 
 def page(title, desc, url, extra_ld='', app=''):
-    """One HTML document. `app` is server-rendered content for crawlers; the SPA replaces it on load."""
+    """One HTML document. `app` is server-rendered content for crawlers; the SPA replaces it on load.
+    No app bar or sidebar: the web app frames this page inside its own, so <base target="_top"> sends any link the SPA doesn't route out of the frame."""
     t = _p(title); d = _p(desc)
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -149,18 +126,15 @@ def page(title, desc, url, extra_ld='', app=''):
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{t}"><meta name="twitter:description" content="{d}"><meta name="twitter:image" content="{SITE}/og.jpg">
 {JSONLD}{extra_ld}
 <link rel="icon" href="{BASE}/favicon.jpg">
+<base target="_top">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>{CSS.replace('__WALL__', wall_b64)}</style></head>
 <body>
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={GTM_ID}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-<div class="appbar"><a class="logo" href="{BASE}"><img src="data:image/png;base64,{logo_b64}" alt="Blossom"></a><span class="sp"></span>
-<a class="pill sec" href="{APP}/" target="_blank" rel="noopener" style="background:var(--bg);display:inline-flex;align-items:center;gap:8px"><svg viewBox="0 0 16 16" style="width:15px;height:15px;fill:currentColor"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>Get App</a>
-<a class="pill pri" href="{APP}/" target="_blank" rel="noopener" style="margin-left:12px">Sign up</a></div>
-<div class="shell">{SIDEBAR}
 <div class="main"><div id="app">{app}</div>
 {LEARN}
-<footer>Blossom Skills · <a href="{BASE}/post">Post a skill</a> · <a href="{BASE}/mcps">MCPs</a> · <a href="{BASE}/learn">How it works</a> · <a href="{APP}/" target="_blank" rel="noopener">{APP.split("//")[-1].removeprefix("www.")}</a></footer></div></div>
+<footer>Blossom Skills · <a href="{BASE}/post">Post a skill</a> · <a href="{BASE}/mcps">MCPs</a> · <a href="{BASE}/learn">How it works</a> · <a href="{APP}/" target="_blank" rel="noopener">{APP.split("//")[-1].removeprefix("www.")}</a></footer></div>
 <script>{JS.replace('__DATA__', DATA).replace('__BROKERS__', BROKERS_JS).replace('__BEEVIS__', beevis_b64).replace('__FLOWER__', flower_b64).replace('__BADGE__', badge_b64)}</script>
 </body></html>"""
 

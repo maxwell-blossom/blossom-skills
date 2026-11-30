@@ -8,6 +8,8 @@ function route(){
   if(q.get('checkout')==='success'){ const id=q.get('skill'), plan=q.get('plan')||'monthly', sid=q.get('session_id'); history.replaceState(null,'', BASE + '/success/'+id+'/'+plan);
     if(sid && !tokens()[id]) api('unlock?session_id='+encodeURIComponent(sid)).then(j=>{ const t=tokens(); t[id]=j.token; LS.set('tokens',t); if(j.email) LS.set('email',j.email); const o=owned(); o[id]=j.plan||plan; LS.set('owned',o); route(); }).catch(e=>toast('Could not confirm the payment: '+e.message));
     return route(); }
+  // The web app frames this page in its own shell and mirrors this URL into the address bar.
+  if(window.parent!==window) window.parent.postMessage({type:'blossom-skills:route', url:location.pathname+location.search}, location.origin);
   const parts = h.slice(2).split('/');
   const prevRoute = state.prev; state.prev = parts[0]; if(parts[0]==='purchases' && prevRoute!=='purchases') MY.owned = null;   // re-fetch purchases when arriving from elsewhere
   document.body.classList.toggle('on-learn', parts[0]==='learn');
