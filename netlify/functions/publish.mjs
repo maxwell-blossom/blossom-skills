@@ -1,5 +1,12 @@
 // POST {identity, creator:{name,url,email,payout_method,payout_email}, skill:{…}} → creates the creator if needed and the skill, live immediately (no review queue for now — Max, Nov 8).
-import { db, json, bad, identity } from './_lib.mjs';
+import { db, json, bad, identity, APP } from './_lib.mjs';
+async function blossomPhoto(userId) {
+  try {
+    const html = await fetch(`${APP}/users/${userId}`, { headers: { accept: 'text/html' } }).then(r => r.ok ? r.text() : '');
+    const m = html.match(/property="og:image" content="(https:\/\/media\.blossomsocial\.com\/[^"]+\.(?:png|jpe?g|webp))"/);
+    return m ? m[1] + '?w=256' : null;
+  } catch { return null; }
+}
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
 const handleSlug = (s) => s.toLowerCase().replace(/^@/, '').replace(/[^a-z0-9._-]/g, '').slice(0, 32);   // Blossom handles keep dots and underscores (anthony.invests, tfsa_tina)
 export default async (req) => {
@@ -22,9 +29,10 @@ export default async (req) => {
   if (typeof c.url === 'string' && /^https:\/\/(www\.)?blossomsocial\.com\/\S+$/.test(c.url.trim())) row.url = c.url.trim().slice(0, 200);
   if (c.email) row.email = c.email;
   if (c.payout_method && c.payout_email) { row.payout_method = c.payout_method; row.payout_email = c.payout_email; }
-  // Profile photo: the account's Blossom photo at its standard media path, stored only when it actually serves (accounts without a photo keep the initial).
-  const photo = `https://media.blossomsocial.com/prod/user-media/low/${owner}.png?w=256`;
-  if (await fetch(photo, { method: 'HEAD' }).then(r => r.ok).catch(() => false)) row.photo_url = photo;
+  // Profile photo: the account's current Blossom photo, read from the og:image of their public profile page (the bare <id>.png
+  // media path is only the first photo ever uploaded). Accounts without a photo keep the initial.
+  const photo = await blossomPhoto(owner);
+  if (photo) row.photo_url = photo;
   await sb.from('creators').upsert(row, { onConflict: 'handle', ignoreDuplicates: false });
   let id = slug(k.name) || 'skill';
   const { data: clash } = await sb.from('skills').select('id').eq('id', id).maybeSingle();

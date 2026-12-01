@@ -9,7 +9,7 @@ async function loadCatalogue(){
     const j = await api('catalogue');
     const have = new Set(D.skills.map(s=>s.id));
     // Seeded creators keep their seeded name/bio/photo, but take what only the account can supply (profile url, user id) from the row the creator claimed by posting.
-    (j.creators||[]).forEach(c=>{ const k=D.creators[c.handle]; if(k){ if(!k.url&&c.url) k.url=c.url; if(!k.user_id&&c.user_id) k.user_id=c.user_id; if(!k.photo&&!k.photo_b64&&!k.photo_url&&c.photo_url) k.photo_url=c.photo_url; return; }
+    (j.creators||[]).forEach(c=>{ const k=D.creators[c.handle]; if(k){ if(!k.url&&c.url) k.url=c.url; if(!k.user_id&&c.user_id) k.user_id=c.user_id; if(c.photo_url&&(/^https:\/\/media\.blossomsocial\.com\//.test(c.photo_url)||(!k.photo&&!k.photo_b64&&!k.photo_url))) k.photo_url=c.photo_url; return; }   // the account's live Blossom photo wins over a seeded one (Max, Nov 30)
       D.creators[c.handle] = {handle:c.handle, user_id:c.user_id||null, name:c.name, badge:c.badge, bio:c.bio||'', followers:c.followers||0, photo_url:c.photo_url, url:c.url||null, following:c.following||0, stocks:c.stocks||0, portfolio:Array.isArray(c.portfolio)?c.portfolio:null, color:'#7361F7', initials:(c.name||c.handle).slice(0,1).toUpperCase()}; });
     const logs = {}; (j.updates||[]).forEach(u=>{ (logs[u.skill_id]=logs[u.skill_id]||[]).push([u.version, (u.created_at||'').slice(0,10), u.note]); });
     const revs = {}; (j.reviews||[]).forEach(r=>{ (revs[r.skill_id]=revs[r.skill_id]||[]).push([r.handle||'blossom', +r.stars||0, r.body||'', (r.created_at||'').slice(0,10), r.reply||'', (r.replied_at||'').slice(0,10)]); });
@@ -70,12 +70,20 @@ const TAKE = 0.20, STRIPE_PCT = 0.029, STRIPE_FIX = 0.30;
 let ME = null, ID_TOKEN = null, ID_AT = 0;
 async function loadMe(){ for(let i=0;i<2;i++){ const r=await fetch('/api/skills/identity',{method:'POST'}).catch(()=>null); if(r&&r.ok){ const j=await r.json(); ME=j.user||null; ID_TOKEN=j.token||null; ID_AT=Date.now(); return ME; } if(r&&r.status!==401) break; } return null; }
 const meReady = loadMe();
+// Top bar: once the web app says who is signed in, "Sign up" becomes an account pill (avatar + handle → My skills) and the
+// body gets .signed-in (mobile drops Get App so the bar fits). Signed out, or on the bare Netlify host where there is no
+// identity endpoint, the bar stays as built.
+meReady.then(me=>{ const su=document.querySelector('.appbar .pill.pri'); if(!me||!su) return;
+  const name=me.name||me.username||'', handle=me.username?'@'+me.username:(name||'Signed in');
+  const ava=me.photoPath?`<span class="ava"><img src="${esc(me.photoPath)}" alt=""></span>`:`<span class="ava" style="background:#7361F7">${esc(name.slice(0,1).toUpperCase()||'B')}</span>`;
+  const el=document.createElement('a'); el.className='pill sec me'; el.href=BASE+'/purchases'; el.title='Signed in · My skills';
+  el.innerHTML=`${ava}<span class="who">${esc(handle)}</span><span class="ok">Signed in</span>`; su.replaceWith(el); document.body.classList.add('signed-in'); });
 // The token lasts 10 minutes, so one older than 8 is replaced before it goes to a function.
 async function idToken(){ await meReady; if(!ID_TOKEN || Date.now()-ID_AT > 8*60e3) await loadMe(); return ID_TOKEN; }
 // Sign in on the Blossom web app and come back here. On a Blossom host that is this origin, so dev stays on dev;
-// the bare Netlify host goes to the public URL. The top window navigates, since the web app frames this page.
+// the bare Netlify host goes to the public URL.
 function signIn(){ const here=location.pathname+location.search;
-  window.top.location.href=/(^|\.)blossomsocial\.com$/.test(location.hostname) ? '/login?redirect='+encodeURIComponent(here) : APP+'/login?redirect='+encodeURIComponent(D.site+here.slice(BASE.length)); }
+  location.href=/(^|\.)blossomsocial\.com$/.test(location.hostname) ? '/login?redirect='+encodeURIComponent(here) : APP+'/login?redirect='+encodeURIComponent(D.site+here.slice(BASE.length)); }
 async function requireMe(){ const me=await meReady; if(!me) signIn(); return me; }
 const $ = (s, el=document) => el.querySelector(s);
 const esc = s => String(s??'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -98,7 +106,7 @@ const isReal = s => !!(s.remote || s.mine);   // published through the site, as 
 function toast(t, ms){ document.querySelectorAll('.toast').forEach(x=>x.remove()); const el=document.createElement('div'); el.className='toast'; el.textContent=t; el.onclick=()=>el.remove(); document.body.appendChild(el); setTimeout(()=>el.remove(), ms||2200); }
 function copy(t, msg='Copied'){ navigator.clipboard?.writeText(t).then(()=>toast(msg),()=>toast(msg)); }
 function avatar(h, size=28){
-  const c = creator(h); if(!c) return `<span class="ava" style="width:${size}px;height:${size}px;background:var(--border)"></span>`;
+  const c = creator(h); if(!c) return `<span class="ava" style="width:${size}px;height:${size}px;background:#ddd"></span>`;
   if (c.beevis) return `<span class="ava" style="width:${size}px;height:${size}px"><img src="data:image/svg+xml;base64,__BEEVIS__" alt=""></span>`;
   if (c.photo_url) return `<span class="ava" style="width:${size}px;height:${size}px;border:1px solid var(--border);background:#fff"><img src="${esc(c.photo_url)}" alt=""></span>`;
   if (c.photo_b64) return `<span class="ava" style="width:${size}px;height:${size}px;border:1px solid var(--border);background:#fff"><img src="data:image/jpeg;base64,${c.photo_b64}" alt=""></span>`;
@@ -107,7 +115,7 @@ function avatar(h, size=28){
 }
 const VB = `<img class="vb" src="data:image/svg+xml;base64,__BADGE__" alt="verified">`;
 function badge(c){ if(!c) return ''; return ['verified','official','ambassador'].includes(c.badge) ? VB : ''; }   // text tags (Blossom / Ambassador / PRO) dropped — Max, Nov 8
-function stars(r){ const full=Math.round(r); return '<span class="star">'+'★'.repeat(full)+'</span><span style="color:var(--border)">'+'★'.repeat(5-full)+'</span>'; }
+function stars(r){ const full=Math.round(r); return '<span class="star">'+'★'.repeat(full)+'</span><span style="color:#ddd">'+'★'.repeat(5-full)+'</span>'; }
 function priceLabel(p){ if(p.free) return {t:'Free',cls:'free'}; if(p.monthly) return {t:money(p.monthly)+'/mo',cls:''}; if(p.yearly) return {t:money(p.yearly)+'/yr',cls:''}; if(p.once) return {t:money(p.once)+' once',cls:''}; return {t:'Free',cls:'free'}; }
 function sIcon(s){ return s.icon?`<img src="${s.icon}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`:s.emoji; }
 // MCP icon: a partner logo when one is set, else the emoji. `tile` = the big square on cards/detail; otherwise inline.
