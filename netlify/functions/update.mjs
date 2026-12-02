@@ -7,7 +7,7 @@
 //   name, emoji, icon_url, cat, requires, optional, trades, cadence   the rest of what the edit wizard can change
 //   unlist: true         takes the listing out of the library; buyers keep their download (status 'unlisted', never deleted)
 // Every branch checks the signed-in Blossom account owns the skill's creator handle.
-import { db, json, bad, identity, SITE, sign } from './_lib.mjs';
+import { db, json, bad, identity, SITE, sign, syncVerifiedBadge } from './_lib.mjs';
 import { sendMail, esc } from './_mail.mjs';
 const num = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null; };
 export default async (req) => {
@@ -21,6 +21,8 @@ export default async (req) => {
   const { data: s } = await sb.from('skills').select('id,creator,price,name').eq('id', skill).single();
   const { data: c } = s ? await sb.from('creators').select('user_id').eq('handle', s.creator).maybeSingle() : { data: null };
   if (!c?.user_id || c.user_id !== owner) return bad('Not your skill', 403);
+  // Creators who published before the badge was synced pick it up on their next edit.
+  await syncVerifiedBadge(sb, s.creator, me);
   const patch = {};
   if (version && note) {
     if (skill_md) {
