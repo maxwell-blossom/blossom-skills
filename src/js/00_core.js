@@ -9,8 +9,8 @@ async function loadCatalogue(){
     const j = await api('catalogue');
     const have = new Set(D.skills.map(s=>s.id));
     // Seeded creators keep their seeded name/bio/photo, but take what only the account can supply (profile url, user id) from the row the creator claimed by posting.
-    (j.creators||[]).forEach(c=>{ const k=D.creators[c.handle]; if(k){ if(!k.url&&c.url) k.url=c.url; if(!k.user_id&&c.user_id) k.user_id=c.user_id; if(c.photo_url&&(/^https:\/\/media\.blossomsocial\.com\//.test(c.photo_url)||(!k.photo&&!k.photo_b64&&!k.photo_url))) k.photo_url=c.photo_url; return; }   // the account's live Blossom photo wins over a seeded one (Max, Nov 30)
-      D.creators[c.handle] = {handle:c.handle, user_id:c.user_id||null, name:c.name, badge:c.badge, bio:c.bio||'', followers:c.followers||0, photo_url:c.photo_url, url:c.url||null, following:c.following||0, stocks:c.stocks||0, portfolio:Array.isArray(c.portfolio)?c.portfolio:null, color:'#7361F7', initials:(c.name||c.handle).slice(0,1).toUpperCase()}; });
+    (j.creators||[]).forEach(c=>{ const k=D.creators[c.handle]; if(k){ if(!k.url&&c.url) k.url=c.url; if(!k.user_id&&c.user_id) k.user_id=c.user_id; if(c.photo_url&&(/^https:\/\/media\.blossomsocial\.com\//.test(c.photo_url)||(!k.photo&&!k.photo_b64&&!k.photo_url))) k.photo_url=c.photo_url; if(c.tags?.length) k.tags=c.tags; return; }   // the account's live Blossom photo wins over a seeded one (Max, Nov 30)
+      D.creators[c.handle] = {handle:c.handle, user_id:c.user_id||null, name:c.name, badge:c.badge, tags:Array.isArray(c.tags)?c.tags:[], bio:c.bio||'', followers:c.followers||0, photo_url:c.photo_url, url:c.url||null, following:c.following||0, stocks:c.stocks||0, portfolio:Array.isArray(c.portfolio)?c.portfolio:null, color:'#7361F7', initials:(c.name||c.handle).slice(0,1).toUpperCase()}; });
     const logs = {}; (j.updates||[]).forEach(u=>{ (logs[u.skill_id]=logs[u.skill_id]||[]).push([u.version, (u.created_at||'').slice(0,10), u.note]); });
     const revs = {}; (j.reviews||[]).forEach(r=>{ (revs[r.skill_id]=revs[r.skill_id]||[]).push([r.handle||'blossom', +r.stars||0, r.body||'', (r.created_at||'').slice(0,10), r.reply||'', (r.replied_at||'').slice(0,10)]); });
     D.remote = (j.skills||[]).filter(s=>!have.has(s.id)).map(s=>({ id:s.id, creator:s.creator, name:s.name, emoji:s.emoji||'🧾', icon:s.icon_url||null, cat:s.cat||'Portfolio', pitch:s.pitch||'', highlights:s.highlights||[], requires:s.requires||[], optional:s.optional||[], trades:!!s.trades, price:s.price||{free:true}, cadence:s.cadence||'Monthly', prompts:(s.prompts||[]).length?s.prompts:['Run '+s.name], sample:s.sample||'', shots:s.shots||[], skill:s.skill_md||'', status:'live', downloads:s.downloads||0, rating:+s.rating||0, ratings:s.ratings||0, version:s.version||'1.0.0', updated:(s.updated_at||'').slice(0,10), log:logs[s.id]||[['1.0.0',(s.updated_at||'').slice(0,10),'Initial release']], reviews:revs[s.id]||[], remote:true }));
@@ -113,8 +113,15 @@ function avatar(h, size=28){
   if (c.logo) return `<span class="ava" style="width:${size}px;height:${size}px;background:#fff;border:1px solid var(--border)"><img src="data:image/jpeg;base64,__FLOWER__" alt="" style="width:70%;height:70%"></span>`;
   return `<span class="ava" style="width:${size}px;height:${size}px;background:${c.color};font-size:${Math.round(size*.38)}px">${c.initials}</span>`;
 }
+const TAG_ALL = 6;
 const VB = `<img class="vb" src="data:image/svg+xml;base64,__BADGE__" alt="verified">`;
-function badge(c){ if(!c) return ''; return ['verified','official','ambassador'].includes(c.badge) ? VB : ''; }   // text tags (Blossom / Ambassador / PRO) dropped — Max, Nov 8
+// Blossom's own profile tag icons and names (web-app src/ui/pages/profile/utils.ts). Milestones are plaques there, not icons, so they're left out.
+const TAGS = { VERIFIED:['tag-verified','Ambassador'], OG:['tag-og','OG'], LINKED_BROKERAGE:['tag-brokerage','Verified'], SHARE_HOLDER:['tag-investor','Shareholder'], NEW_TO_BLOSSOM:['tag-new','New to Blossom'], SUPER_INVESTOR:['tag-super-investor','Super Investor'] };
+// Like Blossom: one tag beside a name, the full set where the creator is the subject. A hand-set badge ticks a creator with no tags.
+function badge(c, max=1){ if(!c) return '';
+  const tags = (c.tags||[]).filter(t=>TAGS[t]).slice(0, max);
+  if (tags.length) return tags.map(t=>`<img class="tg" src="${APP}/assets/icons/profile/${TAGS[t][0]}.webp" alt="${TAGS[t][1]}" title="${TAGS[t][1]}">`).join('');
+  return ['verified','official','ambassador'].includes(c.badge) ? VB : ''; }   // text tags (Blossom / Ambassador / PRO) dropped — Max, Nov 8
 function stars(r){ const full=Math.round(r); return '<span class="star">'+'★'.repeat(full)+'</span><span style="color:#ddd">'+'★'.repeat(5-full)+'</span>'; }
 function priceLabel(p){ if(p.free) return {t:'Free',cls:'free'}; if(p.monthly) return {t:money(p.monthly)+'/mo',cls:''}; if(p.yearly) return {t:money(p.yearly)+'/yr',cls:''}; if(p.once) return {t:money(p.once)+' once',cls:''}; return {t:'Free',cls:'free'}; }
 function sIcon(s){ return s.icon?`<img src="${s.icon}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`:s.emoji; }

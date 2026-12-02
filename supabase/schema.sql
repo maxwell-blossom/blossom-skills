@@ -6,6 +6,7 @@ create table if not exists creators (
   name          text not null,
   email         text,
   badge         text check (badge in ('official','verified','ambassador','pro')) ,
+  tags          text[] not null default '{}',   -- the creator's Blossom profile tags (userTags), synced on publish/edit
   bio           text,
   followers     int default 0,
   photo_url     text,
