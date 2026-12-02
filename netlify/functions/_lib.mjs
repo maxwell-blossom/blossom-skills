@@ -16,7 +16,7 @@ export const SITE = (process.env.SITE_URL || APP + (process.env.BASE_PATH || '/s
 export const HOST = ((process.env.CONTEXT !== 'production' && process.env.DEPLOY_PRIME_URL) || process.env.URL || 'https://blossom-skills.netlify.app').replace(/\/$/, '');
 // The signed-in Blossom user, from the token the web app's identity endpoint signs with SKILLS_IDENTITY_SECRET
 // (HS256 JWT, 10 minutes). Blossom user ids are public, so a bare id from the page is never trusted.
-// Returns {userId, username, email, verified} or null; a missing secret rejects everything.
+// Returns {userId, username, email, tags} or null; a missing secret rejects everything. tags is null when the token predates them.
 export function identity(token) {
   const key = process.env.SKILLS_IDENTITY_SECRET;
   if (!key || typeof token !== 'string') return null;
@@ -28,15 +28,15 @@ export function identity(token) {
     const c = JSON.parse(Buffer.from(p, 'base64url').toString());
     if (c.iss !== 'blossom-web' || c.aud !== 'blossom-skills' || !(c.exp > Date.now() / 1000)) return null;
     if (typeof c.sub !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(c.sub)) return null;
-    return { userId: c.sub, username: typeof c.username === 'string' ? c.username : null, email: typeof c.email === 'string' ? c.email : null, verified: c.verified === true };
+    return { userId: c.sub, username: typeof c.username === 'string' ? c.username : null, email: typeof c.email === 'string' ? c.email : null, tags: blossomTags(c.tags) };
   } catch { return null; }
 }
 export const TAKE = 0.20;
-// Blossom's Ambassador tag (the signed `verified` claim) ticks the creator. Only an empty or 'pro' badge is upgraded,
-// so a hand-set official/ambassador badge stays, and a tag dropped on Blossom is left for a human to clear.
-export async function syncVerifiedBadge(sb, handle, me) {
-  if (!me?.verified) return;
-  await sb.from('creators').update({ badge: 'verified' }).eq('handle', handle).or('badge.is.null,badge.eq.pro');
+const blossomTags = (t) => Array.isArray(t) ? t.filter(x => typeof x === 'string' && /^[A-Z0-9_]{1,40}$/.test(x)).slice(0, 16) : null;
+// The creator's Blossom profile tags, refreshed whenever they publish or edit, so a tag gained or lost on Blossom follows.
+export async function syncTags(sb, handle, me) {
+  if (!me?.tags) return;
+  await sb.from('creators').update({ tags: me.tags }).eq('handle', handle);
 }
 
 export function db() {
