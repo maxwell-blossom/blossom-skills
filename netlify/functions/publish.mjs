@@ -1,5 +1,5 @@
 // POST {identity, creator:{name,url,email,payout_method,payout_email}, skill:{…}} → creates the creator if needed and the skill, live immediately (no review queue for now — Max, Nov 8).
-import { db, json, bad, identity, APP } from './_lib.mjs';
+import { db, json, bad, identity, APP, syncVerifiedBadge } from './_lib.mjs';
 async function blossomPhoto(userId) {
   try {
     const html = await fetch(`${APP}/users/${userId}`, { headers: { accept: 'text/html' } }).then(r => r.ok ? r.text() : '');
@@ -34,6 +34,7 @@ export default async (req) => {
   const photo = await blossomPhoto(owner);
   if (photo) row.photo_url = photo;
   await sb.from('creators').upsert(row, { onConflict: 'handle', ignoreDuplicates: false });
+  await syncVerifiedBadge(sb, handle, me);
   let id = slug(k.name) || 'skill';
   const { data: clash } = await sb.from('skills').select('id').eq('id', id).maybeSingle();
   if (clash) id = `${id}-${Math.random().toString(36).slice(2, 6)}`;
