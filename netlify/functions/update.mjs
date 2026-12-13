@@ -9,7 +9,8 @@
 // Every branch checks the signed-in Blossom account owns the skill's creator handle.
 import { db, json, bad, identity, SITE, sign, syncTags } from './_lib.mjs';
 import { sendMail, esc } from './_mail.mjs';
-const EMOJI_OK = /^(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|[\\u200d\\ufe0f\\u20e3\\u{1F3FB}-\\u{1F3FF}\\u{1F1E6}-\\u{1F1FF}])+$/u;
+const EMOJI_EXTRA = String.fromCodePoint(0x200d, 0xfe0f, 0x20e3, 0x1F3FB) + '-' + String.fromCodePoint(0x1F3FF, 0x1F1E6) + '-' + String.fromCodePoint(0x1F1FF);   // ZWJ, VS16, keycap, skin tones, flag letters
+const EMOJI_OK = new RegExp('^(?:\\p{Extended_Pictographic}|\\p{Emoji_Presentation}|[' + EMOJI_EXTRA + '])+$', 'u');
 const cleanEmoji = (e) => (typeof e === 'string' && e.length <= 16 && EMOJI_OK.test(e)) ? e : null;   // Dec 13: an <img onerror> was posted as an "emoji"; only a real emoji is stored
 const num = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null; };
 export default async (req) => {

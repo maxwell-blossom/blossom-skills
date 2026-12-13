@@ -126,7 +126,8 @@ function stars(r){ const full=Math.round(r); return '<span class="star">'+'★'.
 function priceLabel(p){ if(p.free) return {t:'Free',cls:'free'}; if(p.monthly) return {t:money(p.monthly)+'/mo',cls:''}; if(p.yearly) return {t:money(p.yearly)+'/yr',cls:''}; if(p.once) return {t:money(p.once)+' once',cls:''}; return {t:'Free',cls:'free'}; }
 // Listing icon. The emoji and icon come from creators, so nothing from them reaches the page as markup: the icon must be an
 // image data URI, the emoji must be a short emoji (anything else, including the Dec 2026 <img onerror> injection, shows the default).
-const EMOJI_OK = /^(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|[‍️⃣\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}])+$/u;
+const EMOJI_EXTRA = String.fromCodePoint(0x200d, 0xfe0f, 0x20e3, 0x1F3FB) + '-' + String.fromCodePoint(0x1F3FF, 0x1F1E6) + '-' + String.fromCodePoint(0x1F1FF);   // ZWJ, VS16, keycap, skin tones, flag letters
+const EMOJI_OK = new RegExp('^(?:\\p{Extended_Pictographic}|\\p{Emoji_Presentation}|[' + EMOJI_EXTRA + '])+$', 'u');
 const cleanEmoji = e => (typeof e==='string' && e.length<=16 && EMOJI_OK.test(e)) ? e : '🧾';
 const cleanIcon = u => (typeof u==='string' && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u)) ? u : null;
 function sIcon(s){ const ic=cleanIcon(s.icon); return ic?`<img src="${ic}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`:esc(cleanEmoji(s.emoji)); }
