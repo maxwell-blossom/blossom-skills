@@ -124,9 +124,14 @@ function badge(c, max=1){ if(!c) return '';
   return ['verified','official','ambassador'].includes(c.badge) ? VB : ''; }   // text tags (Blossom / Ambassador / PRO) dropped — Max, Nov 8
 function stars(r){ const full=Math.round(r); return '<span class="star">'+'★'.repeat(full)+'</span><span style="color:#ddd">'+'★'.repeat(5-full)+'</span>'; }
 function priceLabel(p){ if(p.free) return {t:'Free',cls:'free'}; if(p.monthly) return {t:money(p.monthly)+'/mo',cls:''}; if(p.yearly) return {t:money(p.yearly)+'/yr',cls:''}; if(p.once) return {t:money(p.once)+' once',cls:''}; return {t:'Free',cls:'free'}; }
-function sIcon(s){ return s.icon?`<img src="${s.icon}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`:s.emoji; }
+// Listing icon. The emoji and icon come from creators, so nothing from them reaches the page as markup: the icon must be an
+// image data URI, the emoji must be a short emoji (anything else, including the Dec 2026 <img onerror> injection, shows the default).
+const EMOJI_OK = /^(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|[‍️⃣\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}])+$/u;
+const cleanEmoji = e => (typeof e==='string' && e.length<=16 && EMOJI_OK.test(e)) ? e : '🧾';
+const cleanIcon = u => (typeof u==='string' && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u)) ? u : null;
+function sIcon(s){ const ic=cleanIcon(s.icon); return ic?`<img src="${ic}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`:esc(cleanEmoji(s.emoji)); }
 // MCP icon: a partner logo when one is set, else the emoji. `tile` = the big square on cards/detail; otherwise inline.
-function mIcon(m, tile){ if(!m.logo_b64) return m.emoji; return tile ? `<img src="data:image/png;base64,${m.logo_b64}" alt="${esc(m.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">` : `<img src="data:image/png;base64,${m.logo_b64}" alt="" style="width:1em;height:1em;border-radius:3px;vertical-align:-2px">`; }
+function mIcon(m, tile){ if(!m.logo_b64) return esc(m.emoji); return tile ? `<img src="data:image/png;base64,${m.logo_b64}" alt="${esc(m.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">` : `<img src="data:image/png;base64,${m.logo_b64}" alt="" style="width:1em;height:1em;border-radius:3px;vertical-align:-2px">`; }
 const SHORT={'blossom-connector':'Connector','blossom-trade-data':'Trade Data','fiscal-ai':'Fiscal.ai','public-mcp':'Public.com MCP','questrade-mcp':'Questrade MCP','robinhood-mcp':'Robinhood MCP','webull-mcp':'Webull MCP','moomoo-mcp':'moomoo MCP','ibkr-mcp':'IBKR MCP','alpaca-mcp':'Alpaca MCP','schwab-mcp':'Schwab MCP','tradier-mcp':'Tradier MCP'};
 function reqChips(s){ const opt=(s.optional||[]).filter(r=>mcp(r)); const shown=opt.slice(0,3), more=opt.length-shown.length;
   return (s.requires||[]).map(r=>{const m=mcp(r); return m?`<span class="chip rq" title="${esc(m.name)}">${mIcon(m)} ${SHORT[r]||esc(m.name)}</span>`:''}).join('')
@@ -136,7 +141,7 @@ function reqChips(s){ const opt=(s.optional||[]).filter(r=>mcp(r)); const shown=
 // tiny markdown: bold, inline code, tables, code blocks, lists, links
 function md(src){
   const lines = src.split('\n'); let out=[], i=0;
-  const inl = t => esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>').replace(/`(.+?)`/g,'<code>$1</code>').replace(/\[(.+?)\]\((.+?)\)/g,'<a href="$2">$1</a>').replace(/\[(.+?)\]/g,'<a href="#">$1</a>');
+  const inl = t => esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>').replace(/`(.+?)`/g,'<code>$1</code>').replace(/\[(.+?)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" rel="noopener" target="_blank">$1</a>').replace(/\[(.+?)\]/g,'<a href="#">$1</a>');
   while(i<lines.length){
     const l=lines[i];
     if(l.startsWith('```')){ let j=i+1, buf=[]; while(j<lines.length && !lines[j].startsWith('```')){buf.push(lines[j]);j++;} out.push('<pre>'+esc(buf.join('\n'))+'</pre>'); i=j+1; continue; }

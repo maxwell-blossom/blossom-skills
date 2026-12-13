@@ -7,6 +7,8 @@ async function blossomPhoto(userId) {
     return m ? m[1] + '?w=256' : null;
   } catch { return null; }
 }
+const EMOJI_OK = /^(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|[‍️⃣\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}])+$/u;
+const cleanEmoji = (e) => (typeof e === 'string' && e.length <= 16 && EMOJI_OK.test(e)) ? e : null;   // Dec 13: an <img onerror> was posted as an "emoji"; only a real emoji is stored
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
 const handleSlug = (s) => s.toLowerCase().replace(/^@/, '').replace(/[^a-z0-9._-]/g, '').slice(0, 32);   // Blossom handles keep dots and underscores (anthony.invests, tfsa_tina)
 export default async (req) => {
@@ -45,7 +47,7 @@ export default async (req) => {
   const icon_url = isImg(k.icon_url) && k.icon_url.length <= 60 * 1024 * 1.4 ? k.icon_url : null;
   const highlights = (Array.isArray(k.highlights) ? k.highlights : []).map(h => String(h || '').trim().slice(0, 110)).filter(Boolean).slice(0, 3);
   const { error } = await sb.from('skills').insert({
-    id, creator: handle, name: k.name, emoji: k.emoji || '🧾', icon_url, cat: k.cat || 'Portfolio', pitch: k.pitch || '',
+    id, creator: handle, name: k.name, emoji: cleanEmoji(k.emoji) || '🧾', icon_url, cat: k.cat || 'Portfolio', pitch: k.pitch || '',
     highlights, requires: k.requires || [], optional: k.optional || [], trades: !!k.trades, price, cadence: k.cadence || 'Monthly',
     prompts: k.prompts || [], sample: k.sample || '', shots, skill_md: k.skill_md, status: 'live', version: '1.0.0',
   });
