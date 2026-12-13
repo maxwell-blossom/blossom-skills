@@ -7,9 +7,9 @@
 //   name, emoji, icon_url, cat, requires, optional, trades, cadence   the rest of what the edit wizard can change
 //   unlist: true         takes the listing out of the library; buyers keep their download (status 'unlisted', never deleted)
 // Every branch checks the signed-in Blossom account owns the skill's creator handle.
-import { db, json, bad, identity, SITE, sign, syncVerifiedBadge } from './_lib.mjs';
+import { db, json, bad, identity, SITE, sign, syncTags } from './_lib.mjs';
 import { sendMail, esc } from './_mail.mjs';
-const EMOJI_OK = /^(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|[‍️⃣\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}])+$/u;
+const EMOJI_OK = /^(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|[\\u200d\\ufe0f\\u20e3\\u{1F3FB}-\\u{1F3FF}\\u{1F1E6}-\\u{1F1FF}])+$/u;
 const cleanEmoji = (e) => (typeof e === 'string' && e.length <= 16 && EMOJI_OK.test(e)) ? e : null;   // Dec 13: an <img onerror> was posted as an "emoji"; only a real emoji is stored
 const num = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null; };
 export default async (req) => {
@@ -23,8 +23,7 @@ export default async (req) => {
   const { data: s } = await sb.from('skills').select('id,creator,price,name').eq('id', skill).single();
   const { data: c } = s ? await sb.from('creators').select('user_id').eq('handle', s.creator).maybeSingle() : { data: null };
   if (!c?.user_id || c.user_id !== owner) return bad('Not your skill', 403);
-  // Creators who published before the badge was synced pick it up on their next edit.
-  await syncVerifiedBadge(sb, s.creator, me);
+  await syncTags(sb, s.creator, me);
   const patch = {};
   if (version && note) {
     if (skill_md) {
