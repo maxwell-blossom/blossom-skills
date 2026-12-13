@@ -7,8 +7,11 @@
 //   name, emoji, icon_url, cat, requires, optional, trades, cadence   the rest of what the edit wizard can change
 //   unlist: true         takes the listing out of the library; buyers keep their download (status 'unlisted', never deleted)
 // Every branch checks the signed-in Blossom account owns the skill's creator handle.
-import { db, json, bad, identity, SITE, sign, syncVerifiedBadge } from './_lib.mjs';
+import { db, json, bad, identity, SITE, sign, syncTags } from './_lib.mjs';
 import { sendMail, esc } from './_mail.mjs';
+const EMOJI_EXTRA = String.fromCodePoint(0x200d, 0xfe0f, 0x20e3, 0x1F3FB) + '-' + String.fromCodePoint(0x1F3FF, 0x1F1E6) + '-' + String.fromCodePoint(0x1F1FF);   // ZWJ, VS16, keycap, skin tones, flag letters
+const EMOJI_OK = new RegExp('^(?:\\p{Extended_Pictographic}|\\p{Emoji_Presentation}|[' + EMOJI_EXTRA + '])+$', 'u');
+const cleanEmoji = (e) => (typeof e === 'string' && e.length <= 16 && EMOJI_OK.test(e)) ? e : null;   // Dec 13: an <img onerror> was posted as an "emoji"; only a real emoji is stored
 const num = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null; };
 export default async (req) => {
   if (req.method !== 'POST') return bad('POST only', 405);
@@ -21,8 +24,7 @@ export default async (req) => {
   const { data: s } = await sb.from('skills').select('id,creator,price,name').eq('id', skill).single();
   const { data: c } = s ? await sb.from('creators').select('user_id').eq('handle', s.creator).maybeSingle() : { data: null };
   if (!c?.user_id || c.user_id !== owner) return bad('Not your skill', 403);
-  // Creators who published before the badge was synced pick it up on their next edit.
-  await syncVerifiedBadge(sb, s.creator, me);
+  await syncTags(sb, s.creator, me);
   const patch = {};
   if (version && note) {
     if (skill_md) {
@@ -43,7 +45,7 @@ export default async (req) => {
   if (Array.isArray(highlights)) patch.highlights = highlights.map(h => String(h || '').trim().slice(0, 110)).filter(Boolean).slice(0, 3);
   if (typeof pitch === 'string' && pitch.trim()) patch.pitch = pitch.trim().slice(0, 160);
   if (typeof name === 'string' && name.trim()) patch.name = name.trim().slice(0, 48);
-  if (typeof emoji === 'string' && emoji.trim()) patch.emoji = emoji.trim().slice(0, 8);
+  if (typeof emoji === 'string' && emoji.trim()) patch.emoji = cleanEmoji(emoji.trim()) || '🧾';
   if (icon_url !== undefined) { const isImg = (d) => typeof d === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d); if (icon_url === null) patch.icon_url = null; else if (isImg(icon_url) && icon_url.length <= 60 * 1024 * 1.4) patch.icon_url = icon_url; }
   if (typeof cat === 'string' && cat.trim()) patch.cat = cat.trim().slice(0, 24);
   const ids = (a) => Array.isArray(a) ? a.map(x => String(x || '').trim().slice(0, 40)).filter(Boolean).slice(0, 8) : null;

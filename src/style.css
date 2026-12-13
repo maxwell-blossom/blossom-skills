@@ -71,6 +71,7 @@ h1,h2,h3,h4{margin:0;color:var(--ink);font-weight:700;letter-spacing:-.01em}
 .badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;border-radius:999px;padding:1px 7px;line-height:1.5;vertical-align:middle}
 .badge.official{background:var(--lav2);color:var(--purple)}.badge.ambassador{background:var(--oranget);color:#c94f12}.badge.pro{background:var(--lav);color:var(--purple)}.badge.partner{background:var(--tealt);color:var(--tealx)}.badge.beta{background:var(--yellowt);color:#8a6a00}
 .vb{display:inline-block;width:14px;height:14px;vertical-align:-2px}
+.tg{display:inline-block;width:18px;height:18px;vertical-align:-4px}.tg+.tg{margin-left:3px}
 /* detail */
 .detail{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}.detail>*{min-width:0}
 .dhead{padding:26px 28px;display:flex;gap:20px;align-items:flex-start}

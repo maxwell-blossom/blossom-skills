@@ -97,7 +97,7 @@ function detail(id){
 function creatorCard(h){
   const c=creator(h); if(!c) return '';
   const profile=c.url?`<div class="ppanel" style="margin-top:14px"><a class="pfollow" href="${esc(c.url)}" target="_blank" rel="noopener">View profile on Blossom</a></div>`:'';
-  return `<div class="card pcard2"><div class="pava">${avatar(h,72)}<span class="pbolt"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg></span></div><div class="pname">${esc(c.name||h)} ${badge(c)}</div><div class="phandle">@${esc(h)}</div>
+  return `<div class="card pcard2"><div class="pava">${avatar(h,72)}<span class="pbolt"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg></span></div><div class="pname">${esc(c.name||h)} ${badge(c, TAG_ALL)}</div><div class="phandle">@${esc(h)}</div>
     ${profile}</div>`;
 }
 function bindDetail(id){

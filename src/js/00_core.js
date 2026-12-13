@@ -9,8 +9,8 @@ async function loadCatalogue(){
     const j = await api('catalogue');
     const have = new Set(D.skills.map(s=>s.id));
     // Seeded creators keep their seeded name/bio/photo, but take what only the account can supply (profile url, user id) from the row the creator claimed by posting.
-    (j.creators||[]).forEach(c=>{ const k=D.creators[c.handle]; if(k){ if(!k.url&&c.url) k.url=c.url; if(!k.user_id&&c.user_id) k.user_id=c.user_id; if(c.photo_url&&(/^https:\/\/media\.blossomsocial\.com\//.test(c.photo_url)||(!k.photo&&!k.photo_b64&&!k.photo_url))) k.photo_url=c.photo_url; return; }   // the account's live Blossom photo wins over a seeded one (Max, Nov 30)
-      D.creators[c.handle] = {handle:c.handle, user_id:c.user_id||null, name:c.name, badge:c.badge, bio:c.bio||'', followers:c.followers||0, photo_url:c.photo_url, url:c.url||null, following:c.following||0, stocks:c.stocks||0, portfolio:Array.isArray(c.portfolio)?c.portfolio:null, color:'#7361F7', initials:(c.name||c.handle).slice(0,1).toUpperCase()}; });
+    (j.creators||[]).forEach(c=>{ const k=D.creators[c.handle]; if(k){ if(!k.url&&c.url) k.url=c.url; if(!k.user_id&&c.user_id) k.user_id=c.user_id; if(c.photo_url&&(/^https:\/\/media\.blossomsocial\.com\//.test(c.photo_url)||(!k.photo&&!k.photo_b64&&!k.photo_url))) k.photo_url=c.photo_url; if(c.tags?.length) k.tags=c.tags; return; }   // the account's live Blossom photo wins over a seeded one (Max, Nov 30)
+      D.creators[c.handle] = {handle:c.handle, user_id:c.user_id||null, name:c.name, badge:c.badge, tags:Array.isArray(c.tags)?c.tags:[], bio:c.bio||'', followers:c.followers||0, photo_url:c.photo_url, url:c.url||null, following:c.following||0, stocks:c.stocks||0, portfolio:Array.isArray(c.portfolio)?c.portfolio:null, color:'#7361F7', initials:(c.name||c.handle).slice(0,1).toUpperCase()}; });
     const logs = {}; (j.updates||[]).forEach(u=>{ (logs[u.skill_id]=logs[u.skill_id]||[]).push([u.version, (u.created_at||'').slice(0,10), u.note]); });
     const revs = {}; (j.reviews||[]).forEach(r=>{ (revs[r.skill_id]=revs[r.skill_id]||[]).push([r.handle||'blossom', +r.stars||0, r.body||'', (r.created_at||'').slice(0,10), r.reply||'', (r.replied_at||'').slice(0,10)]); });
     D.remote = (j.skills||[]).filter(s=>!have.has(s.id)).map(s=>({ id:s.id, creator:s.creator, name:s.name, emoji:s.emoji||'🧾', icon:s.icon_url||null, cat:s.cat||'Portfolio', pitch:s.pitch||'', highlights:s.highlights||[], requires:s.requires||[], optional:s.optional||[], trades:!!s.trades, price:s.price||{free:true}, cadence:s.cadence||'Monthly', prompts:(s.prompts||[]).length?s.prompts:['Run '+s.name], sample:s.sample||'', shots:s.shots||[], skill:s.skill_md||'', status:'live', downloads:s.downloads||0, rating:+s.rating||0, ratings:s.ratings||0, version:s.version||'1.0.0', updated:(s.updated_at||'').slice(0,10), log:logs[s.id]||[['1.0.0',(s.updated_at||'').slice(0,10),'Initial release']], reviews:revs[s.id]||[], remote:true }));
@@ -113,13 +113,26 @@ function avatar(h, size=28){
   if (c.logo) return `<span class="ava" style="width:${size}px;height:${size}px;background:#fff;border:1px solid var(--border)"><img src="data:image/jpeg;base64,__FLOWER__" alt="" style="width:70%;height:70%"></span>`;
   return `<span class="ava" style="width:${size}px;height:${size}px;background:${c.color};font-size:${Math.round(size*.38)}px">${c.initials}</span>`;
 }
+const TAG_ALL = 6;
 const VB = `<img class="vb" src="data:image/svg+xml;base64,__BADGE__" alt="verified">`;
-function badge(c){ if(!c) return ''; return ['verified','official','ambassador'].includes(c.badge) ? VB : ''; }   // text tags (Blossom / Ambassador / PRO) dropped — Max, Nov 8
+// Blossom's own profile tag icons and names (web-app src/ui/pages/profile/utils.ts). Milestones are plaques there, not icons, so they're left out.
+const TAGS = { VERIFIED:['tag-verified','Ambassador'], OG:['tag-og','OG'], LINKED_BROKERAGE:['tag-brokerage','Verified'], SHARE_HOLDER:['tag-investor','Shareholder'], NEW_TO_BLOSSOM:['tag-new','New to Blossom'], SUPER_INVESTOR:['tag-super-investor','Super Investor'] };
+// Like Blossom: one tag beside a name, the full set where the creator is the subject. A hand-set badge ticks a creator with no tags.
+function badge(c, max=1){ if(!c) return '';
+  const tags = (c.tags||[]).filter(t=>TAGS[t]).slice(0, max);
+  if (tags.length) return tags.map(t=>`<img class="tg" src="${APP}/assets/icons/profile/${TAGS[t][0]}.webp" alt="${TAGS[t][1]}" title="${TAGS[t][1]}">`).join('');
+  return ['verified','official','ambassador'].includes(c.badge) ? VB : ''; }   // text tags (Blossom / Ambassador / PRO) dropped — Max, Nov 8
 function stars(r){ const full=Math.round(r); return '<span class="star">'+'★'.repeat(full)+'</span><span style="color:#ddd">'+'★'.repeat(5-full)+'</span>'; }
 function priceLabel(p){ if(p.free) return {t:'Free',cls:'free'}; if(p.monthly) return {t:money(p.monthly)+'/mo',cls:''}; if(p.yearly) return {t:money(p.yearly)+'/yr',cls:''}; if(p.once) return {t:money(p.once)+' once',cls:''}; return {t:'Free',cls:'free'}; }
-function sIcon(s){ return s.icon?`<img src="${s.icon}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`:s.emoji; }
+// Listing icon. The emoji and icon come from creators, so nothing from them reaches the page as markup: the icon must be an
+// image data URI, the emoji must be a short emoji (anything else, including the Dec 2026 <img onerror> injection, shows the default).
+const EMOJI_EXTRA = String.fromCodePoint(0x200d, 0xfe0f, 0x20e3, 0x1F3FB) + '-' + String.fromCodePoint(0x1F3FF, 0x1F1E6) + '-' + String.fromCodePoint(0x1F1FF);   // ZWJ, VS16, keycap, skin tones, flag letters
+const EMOJI_OK = new RegExp('^(?:\\p{Extended_Pictographic}|\\p{Emoji_Presentation}|[' + EMOJI_EXTRA + '])+$', 'u');
+const cleanEmoji = e => (typeof e==='string' && e.length<=16 && EMOJI_OK.test(e)) ? e : '🧾';
+const cleanIcon = u => (typeof u==='string' && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u)) ? u : null;
+function sIcon(s){ const ic=cleanIcon(s.icon); return ic?`<img src="${ic}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`:esc(cleanEmoji(s.emoji)); }
 // MCP icon: a partner logo when one is set, else the emoji. `tile` = the big square on cards/detail; otherwise inline.
-function mIcon(m, tile){ if(!m.logo_b64) return m.emoji; return tile ? `<img src="data:image/png;base64,${m.logo_b64}" alt="${esc(m.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">` : `<img src="data:image/png;base64,${m.logo_b64}" alt="" style="width:1em;height:1em;border-radius:3px;vertical-align:-2px">`; }
+function mIcon(m, tile){ if(!m.logo_b64) return esc(m.emoji); return tile ? `<img src="data:image/png;base64,${m.logo_b64}" alt="${esc(m.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">` : `<img src="data:image/png;base64,${m.logo_b64}" alt="" style="width:1em;height:1em;border-radius:3px;vertical-align:-2px">`; }
 const SHORT={'blossom-connector':'Connector','blossom-trade-data':'Trade Data','fiscal-ai':'Fiscal.ai','public-mcp':'Public.com MCP','questrade-mcp':'Questrade MCP','robinhood-mcp':'Robinhood MCP','webull-mcp':'Webull MCP','moomoo-mcp':'moomoo MCP','ibkr-mcp':'IBKR MCP','alpaca-mcp':'Alpaca MCP','schwab-mcp':'Schwab MCP','tradier-mcp':'Tradier MCP'};
 function reqChips(s){ const opt=(s.optional||[]).filter(r=>mcp(r)); const shown=opt.slice(0,3), more=opt.length-shown.length;
   return (s.requires||[]).map(r=>{const m=mcp(r); return m?`<span class="chip rq" title="${esc(m.name)}">${mIcon(m)} ${SHORT[r]||esc(m.name)}</span>`:''}).join('')
@@ -129,7 +142,7 @@ function reqChips(s){ const opt=(s.optional||[]).filter(r=>mcp(r)); const shown=
 // tiny markdown: bold, inline code, tables, code blocks, lists, links
 function md(src){
   const lines = src.split('\n'); let out=[], i=0;
-  const inl = t => esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>').replace(/`(.+?)`/g,'<code>$1</code>').replace(/\[(.+?)\]\((.+?)\)/g,'<a href="$2">$1</a>').replace(/\[(.+?)\]/g,'<a href="#">$1</a>');
+  const inl = t => esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>').replace(/`(.+?)`/g,'<code>$1</code>').replace(/\[(.+?)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" rel="noopener" target="_blank">$1</a>').replace(/\[(.+?)\]/g,'<a href="#">$1</a>');
   while(i<lines.length){
     const l=lines[i];
     if(l.startsWith('```')){ let j=i+1, buf=[]; while(j<lines.length && !lines[j].startsWith('```')){buf.push(lines[j]);j++;} out.push('<pre>'+esc(buf.join('\n'))+'</pre>'); i=j+1; continue; }
