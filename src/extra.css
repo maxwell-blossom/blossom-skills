@@ -19,3 +19,6 @@
 /* creator replies under reviews */
 .rev .reply{display:flex;gap:10px;margin-top:10px;padding:10px 12px;background:var(--bg);border-radius:10px}.rev .reply p{margin:3px 0 0;font-size:14px}.rev .reply .who{font-size:13px}
 .rev .ract{display:flex;gap:14px;margin-top:6px}.rev .ract .lnk{margin:0;font-size:12.5px}.rev .rbox{margin-top:8px}.rev .rbox textarea{width:100%;border:1px solid var(--border);border-radius:12px;padding:10px 12px;min-height:72px;resize:vertical;background:var(--card);font:inherit;font-size:14px}.rev .rbox .prow{display:flex;gap:12px;align-items:center;margin-top:8px}
+/* MCP pages: "Try asking" questions sit two across; MCP cards show their whole intro (it was cut at 3 lines). */
+.prompts.asks{display:grid;grid-template-columns:1fr 1fr}@media (max-width:720px){.prompts.asks{grid-template-columns:minmax(0,1fr)}}
+.sk:has(.em.mcp) p{-webkit-line-clamp:5}

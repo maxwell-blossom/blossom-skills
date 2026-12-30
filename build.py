@@ -55,7 +55,7 @@ JS = '\n'.join(open(os.path.join(SRC, 'js', f), encoding='utf-8').read() for f i
 
 FAQ = [
   ("What is a skill?", "A skill is a small text file (SKILL.md) that teaches an AI assistant how to do one job well. For example: grade your income portfolio against a creator’s written rules, or read space stocks the way one investor does.\n\nYou download it once and add it to Claude, ChatGPT, Grok or Cursor. From then on you can ask for it in plain words.\n\nSkills on Blossom are written by investors, so they carry that investor’s judgment, not generic advice."),
-  ("What is an MCP?", "MCP (Model Context Protocol) is the open standard that lets an AI assistant connect to outside data and tools. An MCP server is what gives a skill its data.\n\nThe Blossom Connector gives your assistant read access to your portfolio, trades, watchlist, dividends and what the investors you follow are trading. Blossom Aggregate Trade Data shows $500M+ in weekly trade flows from 100K+ investors. Brokerage MCPs from Public, Questrade, Robinhood, Webull, moomoo and IBKR connect your account directly.\n\nYou connect an MCP once and every skill that needs it just works."),
+  ("What is an MCP?", "MCP (Model Context Protocol) is the open standard that lets an AI assistant connect to outside data and tools. An MCP server is what gives a skill its data.\n\nThe Blossom Connector gives your assistant read access to your portfolio, trades, watchlist, dividends and what the investors you follow are trading. Blossom Trade Data shows what 100K+ investors are buying and selling. Brokerage MCPs from Public, Questrade, Robinhood, Webull, moomoo and IBKR connect your account directly.\n\nYou connect an MCP once and every skill that needs it just works."),
   ("Which AI assistants do these work with?", "Claude (desktop, web and Claude Code), ChatGPT, Grok and Cursor.\n\nEach skill page has install steps for all of them, and each MCP page has the connector URL or command for all of them."),
   ("Is it free?", "Many skills are free. Creators can also charge one-time, monthly or yearly; there are no free trials.\n\nThe Blossom Connector MCP is included with Blossom PRO+. Blossom keeps 20% of each paid sale and pays creators the rest monthly."),
   ("Can I publish my own skill?", "Yes — anyone with a Blossom account can post a skill.\n\nUpload your SKILL.md, add a pitch, a sample output and screenshots, pick a price, and it goes live in the library."),
@@ -156,10 +156,12 @@ def ssr_skill(s_):
             + (f'<p>Needs: {_p(reqs)}.</p>' if reqs else '') + '<p>Try: ' + ' · '.join(f'“{_p(x)}”' for x in s_['prompts']) + '</p>'
             + f'<p>Works in Claude, ChatGPT, Grok and Cursor. <a href="{BASE}">All skills</a></p></div>')
 
+# Blossom's own MCPs support Claude, ChatGPT and Grok; the third-party ones also document Cursor.
+AIS = lambda m: 'Claude, ChatGPT and Grok' if m.get('creator') else 'Claude, ChatGPT, Grok and Cursor'
 def ssr_mcp(m):
     return (f'<div class="wrap"><h1>{_p(m["name"])}</h1><p>{_p(m["pitch"])}</p><p>{_p(m.get("about",""))}</p>'
             + '<ul>' + ''.join(f'<li><b>{_p(t)}</b> — {_p(d)}</li>' for t, d in m['tools']) + '</ul>'
-            + f'<p>Connects to Claude, ChatGPT, Grok and Cursor. <a href="{BASE}/mcps">All MCPs</a></p></div>')
+            + f'<p>Connects to {AIS(m)}. <a href="{BASE}/mcps">All MCPs</a></p></div>')
 
 HOME_T = 'Blossom Skills & MCPs — the skills marketplace for investors (Claude, ChatGPT, Grok, Cursor)'
 HOME_D = 'Blossom Skills & MCPs is a skills marketplace for investors: download investing skills and connect MCPs that give Claude, ChatGPT, Grok and Cursor access to your portfolio, trades and $500M+ in weekly trade flows from 100K+ Blossom investors. Built by verified investors on Blossom.'
@@ -177,11 +179,11 @@ for s_ in SKILLS:
 for m in MCPS:
     if m.get('compat'): continue
     d = os.path.join(PAGES, 'mcp'); os.makedirs(d, exist_ok=True)
-    open(os.path.join(d, m['id'] + '.html'), 'w').write(page(f"{m['name']} MCP — connect it to Claude, ChatGPT, Grok and Cursor | Blossom Skills", m['pitch'], f"{SITE}/mcp/{m['id']}", '', ssr_mcp(m)))
+    open(os.path.join(d, m['id'] + '.html'), 'w').write(page(f"{m['name']} MCP — connect it to {AIS(m)} | Blossom Skills", m['pitch'], f"{SITE}/mcp/{m['id']}", '', ssr_mcp(m)))
     urls.append(f"{SITE}/mcp/{m['id']}")
 for route_ in ('mcps', 'learn', 'post', 'terms'):
     os.makedirs(PAGES, exist_ok=True)
-    titles = {'mcps': ('MCPs for investors — Blossom Connector, Aggregate Trade Data, Fiscal.ai and brokerage MCPs | Blossom Skills', 'MCP servers that connect Claude, ChatGPT, Grok and Cursor to your portfolio, trades, the Blossom community and your brokerage.'),
+    titles = {'mcps': ('MCPs for investors — Blossom Connector, Trade Data, Fiscal.ai and brokerage MCPs | Blossom Skills', 'MCP servers that connect Claude, ChatGPT, Grok and Cursor to your portfolio, trades, the Blossom community and your brokerage.'),
               'learn': ('What are skills and MCPs? How Blossom Skills works', 'Skills are instructions your AI assistant follows; MCPs are the connections that give it your data. How to connect an MCP, download a skill and ask in plain words.'),
               'post': ('Post a skill — publish your investing skill on Blossom', 'Upload a SKILL.md, add a pitch, sample output and screenshots, set a price, and it goes live in the Blossom Skills library.'),
               'terms': ('Creator terms — Blossom Skills', 'Terms for publishing and selling skills on Blossom Skills: ownership, the 20% platform fee, monthly payouts, updates, refunds and removal.')}
