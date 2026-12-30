@@ -128,3 +128,16 @@ alter table creators add column if not exists user_id text unique;
 alter table purchases add column if not exists buyer_user_id text;
 create index if not exists purchases_buyer_user on purchases (buyer_user_id, skill_id);
 alter table waitlist add column if not exists user_id text;
+
+-- Dec 30: outbound clicks on MCP pages (see migrations/2026-12-30_clicks.sql)
+create table if not exists clicks (
+  id         bigserial primary key,
+  mcp        text not null,
+  action     text not null,
+  viewer     text,
+  referrer   text,
+  created_at timestamptz default now()
+);
+create index if not exists clicks_mcp_action_at on clicks (mcp, action, created_at desc);
+alter table clicks enable row level security;
+-- Quick read: select mcp, action, count(*) total, count(distinct viewer) people from clicks group by 1,2 order by 3 desc;
